@@ -1,0 +1,7 @@
+import { Dress } from '../models/dress.js';
+import { PlannedOutfit } from '../models/planned-outfit.js';
+const dateString = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+export async function listPlans(req, res) { const filter = { userId: req.user.sub }; if (req.query.from || req.query.to) filter.date = { ...(req.query.from ? { $gte: req.query.from } : {}), ...(req.query.to ? { $lte: req.query.to } : {}) }; res.json(await PlannedOutfit.find(filter).populate('dressId').sort({ date: 1 })); }
+export async function today(req, res) { const plan = await PlannedOutfit.findOne({ userId: req.user.sub, date: dateString() }).populate('dressId'); res.json(plan); }
+export async function savePlan(req, res) { const { date, dressId } = req.body; if (!date || !dressId) return res.status(400).json({ message: 'A date and dress are required.' }); const dress = await Dress.exists({ _id: dressId, userId: req.user.sub }); if (!dress) return res.status(404).json({ message: 'Dress not found.' }); const plan = await PlannedOutfit.findOneAndUpdate({ userId: req.user.sub, date }, { dressId }, { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }).populate('dressId'); res.status(201).json(plan); }
+export async function removePlan(req, res) { const plan = await PlannedOutfit.findOneAndDelete({ _id: req.params.id, userId: req.user.sub }); if (!plan) return res.status(404).json({ message: 'Plan not found.' }); res.status(204).end(); }
