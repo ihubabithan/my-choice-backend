@@ -10,6 +10,8 @@ import { authRouter } from './routes/auth-routes.js';
 import { dressRouter } from './routes/dress-routes.js';
 import { plannerRouter } from './routes/planner-routes.js';
 import { uploadRouter } from './routes/upload-routes.js';
+import { PlannedOutfit } from './models/planned-outfit.js';
+import { User } from './models/user.js';
 
 assertEnv();
 
@@ -36,6 +38,8 @@ app.use(errorHandler);
 try {
   await mongoose.connect(env.mongoUri);
   console.log(`MongoDB connected: ${mongoose.connection.name}`);
+  await Promise.all([PlannedOutfit.syncIndexes(), User.syncIndexes()]);
+  console.log('MongoDB indexes synced');
   app.listen(env.port, () => console.log(`My Choice API on :${env.port}`));
 } catch (error) {
   console.error('MongoDB connection failed', error);
