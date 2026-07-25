@@ -1,6 +1,0 @@
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { env } from '../config/env.js';
-const client = new S3Client({ region: 'auto', endpoint: `https://${env.r2.accountId}.r2.cloudflarestorage.com`, credentials: { accessKeyId: env.r2.accessKeyId, secretAccessKey: env.r2.secretAccessKey } });
-export async function createUploadUrl(userId, contentType) { if (!contentType?.startsWith('image/')) throw Object.assign(new Error('Only image uploads are allowed.'), { status: 400 }); const extension = contentType.split('/')[1].replace('jpeg', 'jpg'); const key = `dresses/${userId}/${crypto.randomUUID()}.${extension}`; const uploadUrl = await getSignedUrl(client, new PutObjectCommand({ Bucket: env.r2.bucket, Key: key, ContentType: contentType, CacheControl: 'public, max-age=31536000, immutable' }), { expiresIn: 300 }); return { key, uploadUrl, imageUrl: `${env.r2.publicUrl}/${key}` }; }
-export async function deleteImage(imageUrl) { if (!imageUrl?.startsWith(env.r2.publicUrl)) return; const key = imageUrl.slice(env.r2.publicUrl.length + 1); await client.send(new DeleteObjectCommand({ Bucket: env.r2.bucket, Key: key })); }
